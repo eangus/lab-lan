@@ -2,32 +2,47 @@
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
-  name: ubuntu
+  name: ubuntu01
 spec:
+  # dataVolumeTemplates:
+  #   - metadata:
+  #       name: containerdisk
+  #     spec:
+  #       source:
+  #         registry:
+  #           url: docker://quay.io/containerdisks/ubuntu:26.04
+  #       storage:
+  #         resources:
+  #           requests:
+  #             storage: 20Gi
   dataVolumeTemplates:
     - metadata:
-        name: containerdisk
+        name: ubuntu01
+        namespace: default
       spec:
-        source:
-          registry:
-            url: docker://quay.io/containerdisks/ubuntu:26.04
+        sourceRef:
+          kind: DataSource
+          name: ubuntu-golden
+          namespace: default
         storage:
           resources:
             requests:
               storage: 20Gi
-  runStrategy: Always
+          accessModes:
+            - ReadWriteMany
+  runStrategy: RerunOnFailure
   template:
     metadata:
       labels:
         kubevirt.io/size: small
-        kubevirt.io/domain: ubuntu
+        kubevirt.io/domain: ubuntu01
     spec:
       domain:
         devices:
           disks:
             - disk:
                 bus: virtio
-              name: containerdisk
+              name: disk0
             - disk:
                 bus: virtio
               name: cloudinitdisk
@@ -53,9 +68,9 @@ spec:
         - name: default
           pod: {}
       volumes:
-        - name: containerdisk
+        - name: disk0
           dataVolume:
-            name: containerdisk
+            name: ubuntu01
         - name: cloudinitdisk
           cloudInitNoCloud:
             userData: |-
@@ -66,7 +81,7 @@ spec:
               package_update: true
 
               # 2. (Optional) Upgrade all existing packages to their latest versions
-              package_upgrade: false
+              package_upgrade: true
 
               # 3. List the software packages you want to install
               packages:

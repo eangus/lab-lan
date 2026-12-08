@@ -1,4 +1,7 @@
 ---
 resources:
-  - vm-bastion.yaml
+  - vm-bastion-img.yaml
   # - vm-dbsvr.yaml
+
+patch:
+  - vm-prod-patch.yaml

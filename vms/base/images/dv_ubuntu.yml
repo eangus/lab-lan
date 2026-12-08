@@ -1,0 +1,27 @@
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: ubuntu
+  namespace: default
+spec:
+  storage:
+    accessModes:
+      - ReadWriteMany
+    resources:
+      requests:
+        storage: 20Gi
+  source:
+    registry:
+      url: docker://quay.io/containerdisks/ubuntu:26.04
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: ubuntu-golden
+  namespace: default
+spec:
+  source:
+    pvc:
+      name: ubuntu
+      namespace: default

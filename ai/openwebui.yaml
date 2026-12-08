@@ -1,0 +1,56 @@
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: openwebui
+  namespace: ai-sbx
+spec:
+  version: 18.5.0
+  chart: open-webui
+  repo: https://open-webui.github.io/helm-charts
+  failurePolicy: abort
+  targetNamespace: ai-sbx
+  createNamespace: true
+  valuesContent: |-
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: '2'
+        memory: 4Gi
+    startupProbe:
+      httpGet:
+        path: /health
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 60
+    readinessProbe:
+      httpGet:
+        path: /ready
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 5
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: http
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+    extraEnvVars:
+      WEBUI_SECRET_KEY:
+        valueFrom:
+          secretKeyRef:
+            name: openwebui-secrets
+            key: WEBUI_SECRET_KEY
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: openwebui-secrets
+  namespace: ai-sbx
+data:
+  WEBUI_SECRET_KEY: YWVmNzNjMjg0NmIzZWZmZDUzZDAyOGQyNGVlMDE0YTU3NzM0N2VkOWUyMTI1MjkzYmUyOTc2ZTJmODMwMWVlOQ==
+type: Opaque

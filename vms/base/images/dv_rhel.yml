@@ -1,0 +1,15 @@
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: rhel-9
+spec:
+  storage:
+    accessModes:
+      - ReadWriteMany
+    resources:
+      requests:
+        storage: 20Gi
+  source:
+    http:
+      url: https://access.cdn.redhat.com/content/origin/files/sha256/66/660c5ba7f281b7f4795c6780dc7dcdeea7913b53aa3fbfbc32a48460837d2bd0/rhel-9.9-x86_64-kvm.qcow2?user=8346b4f1e49a9992677ff1400013a0dc&_auth_=1795634072_52036fd520faf869997b27236621329d

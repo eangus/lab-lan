@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: librechat-credentials-env
+  namespace: default
+type: Opaque
+stringData:
+  CREDS_KEY: 90fc24346d6be3a30f10ffd9e412d617dba03e6d4e6181c593e775163437167a
+  CREDS_IV: 6035aa8dc64d6b0db4a004b94b3ba56c
+  JWT_SECRET: 01ce574d28245293332972a8d1a5b209be61ce22ee8067c3ab0b35b0e1043c8a
+  JWT_REFRESH_SECRET: cd28c2c18dcedd2270dcd55c021d0a89718d035fd824dd86347dfca171f34567
+  MEILI_MASTER_KEY: e28e49c6b84334a57a8831bed616afa6
+  OPENAI_API_KEY: 6035aa8dc64d6b0db4a004b94b3ba56c

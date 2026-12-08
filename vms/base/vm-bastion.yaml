@@ -1,0 +1,107 @@
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: bastion
+  labels:
+    kubevirt.io/os: linux
+spec:
+  # dataVolumeTemplates:
+  #   - metadata:
+  #       name: centos-9-disk
+  #     spec:
+  #       source:
+  #         registry:
+  #           url: docker://quay.io/containerdisks/centos-stream:9
+  #       storage:
+  #         resources:
+  #           requests:
+  #             storage: 20Gi
+  runStrategy: RerunOnFailure
+  template:
+    metadata:
+      creationTimestamp:
+      labels:
+        kubevirt.io/domain: bastion
+    spec:
+      domain:
+        cpu:
+          cores: 4
+        devices:
+          disks:
+            - disk:
+                bus: virtio
+              name: disk0
+            - cdrom:
+                bus: sata
+                readonly: true
+              name: cloudinitdisk
+        machine:
+          type: q35
+        resources:
+          requests:
+            memory: 8G
+        devices:
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+      - name: default
+        pod: {} # Stock pod network
+      # accessCredentials:
+      #   - sshPublicKey:
+      #       source:
+      #         secret:
+      #           secretName: my-pub-key
+      #       propagationMethod:
+      #         qemuGuestAgent:
+      #           users:
+      #             - evan
+      volumes:
+        - name: disk0
+          persistentVolumeClaim:
+            claimName: centos-9-bastion
+        - cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              hostname: bastion
+              user: evan
+              password: bastion
+              disable_root: true
+              chpasswd: { expire: False }
+              ssh_authorized_keys:
+                - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC8/xEFali08bXAP3uyO5QVJ+dlbbaTShEqcFuZr2SNCmLM5QNwVjsLoZGBVQhs5p9jvGVyVcGoNjp+m5hT15u8TrJQweWtroL5kDKZiiRqZBV6nAAj4HdORKSurgLfromO2DAc4OeGhvu+hYmNU6SzmtWmzjTvxRdD+MI+2IVZSAv0HUwOQLEiXw+SiSHVsl8xKdghSB//QfKpsnuBYizrML08HaBImOZl2oFmQVnDz76yNBYlrrkmZBDV67NNS82n1Ide1T9tYcnd5GXqK+cpN7Spng5UYFRqImIfZZQbd5MX2W+EjCYNzNf/7gynsKseX5LY1HzByYmVLZhZK5b9fK3wwmUNE9frA01O2WY2iBpbOk5jgildyNncGQC4yXE8HbCGApVpGWZTNpgX7Q/LC2GBJSgutTPTMJmtZLC++usYrMEWba2HlxAMBzO0XJd8xIGh6IqXikRNgy/68OneqKKFEvBxI+sarHNyhwgqrdf5pjY8qHUHZFTnQAqPrrc= root@aries
+              package_reboot_if_required: true
+              packages:
+                - git
+                - ansible-core
+                - vim
+                - tmux
+                - bash-completion
+                - qemu-guest-agent
+              package_update: true
+              runcmd:
+                - dnf groupinstall gnome
+                - systemctl set-default graphical.target
+                - systemctl isolate graphical.target
+          name: cloudinitdisk
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bastion-external
+spec:
+  ports:
+    - name: ssh
+      port: 22
+    - name: http
+      port: 80
+    - name: https
+      port: 443
+    - name: vnc
+      port: 5900
+    - name: cockpit
+      port: 9090
+  selector:
+    kubevirt.io/domain: bastion
+  type: LoadBalancer
