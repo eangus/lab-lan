@@ -17,6 +17,10 @@ spec:
   #         resources:
   #           requests:
   #             storage: 20Gi
+  instancetype:
+    name: u1.large
+  preference:
+    name: centos.stream9
   runStrategy: RerunOnFailure
   template:
     metadata:
@@ -26,7 +30,9 @@ spec:
     spec:
       domain:
         cpu:
-          cores: 4
+          model: host-passthrough
+        # cpu:
+        #   cores: 4
         devices:
           disks:
             - disk:
@@ -38,9 +44,9 @@ spec:
               name: cloudinitdisk
         machine:
           type: q35
-        resources:
-          requests:
-            memory: 8G
+        # resources:
+        #   requests:
+        #     memory: 8G
         devices:
           interfaces:
             - name: default
@@ -66,7 +72,7 @@ spec:
               #cloud-config
               hostname: bastion
               user: evan
-              password: bastion
+              password: password
               disable_root: true
               chpasswd: { expire: False }
               ssh_authorized_keys:
@@ -81,6 +87,7 @@ spec:
                 - qemu-guest-agent
               package_update: true
               runcmd:
+                - systemctl enable --now cockpit.socket
                 - dnf groupinstall gnome
                 - systemctl set-default graphical.target
                 - systemctl isolate graphical.target

@@ -8,24 +8,30 @@ metadata:
 spec:
   # dataVolumeTemplates:
   #   - metadata:
-  #       name: centos-9-disk
+  #       name: fedora-1
+  #       namespace: default
   #     spec:
-  #       source:
-  #         registry:
-  #           url: docker://quay.io/containerdisks/centos-stream:9
+  #       sourceRef:
+  #         kind: DataSource
+  #         name: fedora-golden
+  #         namespace: default
   #       storage:
   #         resources:
   #           requests:
   #             storage: 20Gi
+  #         accessModes:
+  #           - ReadWriteMany
   runStrategy: RerunOnFailure
   template:
     metadata:
       creationTimestamp:
       labels:
         kubevirt.io/domain: fedora-1
+        app: fedora-1-cockpit
     spec:
       domain:
         cpu:
+          model: host-passthrough
           cores: 4
         devices:
           disks:
@@ -69,6 +75,8 @@ spec:
               password: password
               disable_root: true
               chpasswd: { expire: False }
+              ssh_authorized_keys:
+                - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC8/xEFali08bXAP3uyO5QVJ+dlbbaTShEqcFuZr2SNCmLM5QNwVjsLoZGBVQhs5p9jvGVyVcGoNjp+m5hT15u8TrJQweWtroL5kDKZiiRqZBV6nAAj4HdORKSurgLfromO2DAc4OeGhvu+hYmNU6SzmtWmzjTvxRdD+MI+2IVZSAv0HUwOQLEiXw+SiSHVsl8xKdghSB//QfKpsnuBYizrML08HaBImOZl2oFmQVnDz76yNBYlrrkmZBDV67NNS82n1Ide1T9tYcnd5GXqK+cpN7Spng5UYFRqImIfZZQbd5MX2W+EjCYNzNf/7gynsKseX5LY1HzByYmVLZhZK5b9fK3wwmUNE9frA01O2WY2iBpbOk5jgildyNncGQC4yXE8HbCGApVpGWZTNpgX7Q/LC2GBJSgutTPTMJmtZLC++usYrMEWba2HlxAMBzO0XJd8xIGh6IqXikRNgy/68OneqKKFEvBxI+sarHNyhwgqrdf5pjY8qHUHZFTnQAqPrrc= root@aries
               package_reboot_if_required: true
               packages:
                 - git
@@ -90,6 +98,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: fedora-1-external
+  labels:
+    app: fedora-1-cockpit
 spec:
   ports:
     - name: ssh
@@ -107,3 +117,19 @@ spec:
   type: LoadBalancer
               # ssh_authorized_keys:
               #   - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC8/xEFali08bXAP3uyO5QVJ+dlbbaTShEqcFuZr2SNCmLM5QNwVjsLoZGBVQhs5p9jvGVyVcGoNjp+m5hT15u8TrJQweWtroL5kDKZiiRqZBV6nAAj4HdORKSurgLfromO2DAc4OeGhvu+hYmNU6SzmtWmzjTvxRdD+MI+2IVZSAv0HUwOQLEiXw+SiSHVsl8xKdghSB//QfKpsnuBYizrML08HaBImOZl2oFmQVnDz76yNBYlrrkmZBDV67NNS82n1Ide1T9tYcnd5GXqK+cpN7Spng5UYFRqImIfZZQbd5MX2W+EjCYNzNf/7gynsKseX5LY1HzByYmVLZhZK5b9fK3wwmUNE9frA01O2WY2iBpbOk5jgildyNncGQC4yXE8HbCGApVpGWZTNpgX7Q/LC2GBJSgutTPTMJmtZLC++usYrMEWba2HlxAMBzO0XJd8xIGh6IqXikRNgy/68OneqKKFEvBxI+sarHNyhwgqrdf5pjY8qHUHZFTnQAqPrrc= root@aries
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fedora-1-route-cockpit
+  labels:
+    app: fedora-1-cockpit
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`fedora-1.apps.lab.lan`)
+      kind: Rule
+      services:
+        - name: fedora-1-external
+          port: 9090

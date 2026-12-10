@@ -2,15 +2,15 @@
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
-  name: ubuntu
-  namespace: default
+  name: ubuntu-26-04
+  namespace: vmsbx
 spec:
   storage:
     accessModes:
       - ReadWriteMany
     resources:
       requests:
-        storage: 20Gi
+        storage: 60Gi
   source:
     registry:
       url: docker://quay.io/containerdisks/ubuntu:26.04
@@ -19,9 +19,9 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataSource
 metadata:
   name: ubuntu-golden
-  namespace: default
+  namespace: vmsbx
 spec:
   source:
     pvc:
-      name: ubuntu
-      namespace: default
+      name: ubuntu-26-04
+      namespace: vmsbx

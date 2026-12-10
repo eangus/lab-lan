@@ -2,14 +2,27 @@
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
-  name: centos-9-bastion
+  name: centos-9-stream
 spec:
   storage:
     accessModes:
       - ReadWriteMany
     resources:
       requests:
-        storage: 20Gi
+        storage: 15Gi
   source:
-    registry:
-      url: docker://quay.io/containerdisks/centos-stream:9
+    http:
+      url: https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2
+    # registry:
+      # url: docker://quay.io/containerdisks/centos-stream:9
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: centos-golden
+  namespace: vmsbx
+spec:
+  source:
+    pvc:
+      name: centos-9-stream
+      namespace: vmsbx

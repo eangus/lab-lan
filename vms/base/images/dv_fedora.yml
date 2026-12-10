@@ -3,6 +3,7 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: fedora-45
+  namespace: vmsbx
 spec:
   storage:
     accessModes:
@@ -13,3 +14,14 @@ spec:
   source:
     http:
       url: https://fedora.mirror.constant.com/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: fedora-golden
+  namespace: vmsbx
+spec:
+  source:
+    pvc:
+      name: fedora-45
+      namespace: vmsbx

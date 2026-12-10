@@ -1,0 +1,118 @@
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ubuntu-vm-1
+  labels:
+    kubevirt.io/os: linux
+spec:
+  # dataVolumeTemplates:
+  #   - metadata:
+  #       name: ubuntu-vm-1-osdisk
+  #     spec:
+  #       source:
+  #       sourceRef:
+  #         kind: DataSource
+  #         name: ubuntu-golden
+  #         namespace: vmsbx
+  #       storage:
+  #         accessModes:
+  #           - ReadWriteMany
+  #         resources:
+  #           requests:
+  #             storage: 80Gi
+  # instancetype:
+  #   name: u1.small
+  # preference:
+  #   name: ubuntu
+  runStrategy: RerunOnFailure
+  template:
+    metadata:
+      creationTimestamp:
+      labels:
+        kubevirt.io/domain: ubuntu-vm-1
+    spec:
+      domain:
+        cpu:
+          model: host-passthrough
+        cpu:
+          cores: 4
+        devices:
+          disks:
+            - disk:
+                bus: virtio
+              name: disk0
+            - cdrom:
+                bus: sata
+                readonly: true
+              name: cloudinitdisk
+        machine:
+          type: q35
+        resources:
+          requests:
+            memory: 8G
+        devices:
+          interfaces:
+            - name: default
+              masquerade: {}
+      networks:
+      - name: default
+        pod: {} # Stock pod network
+      # accessCredentials:
+      #   - sshPublicKey:
+      #       source:
+      #         secret:
+      #           secretName: my-pub-key
+      #       propagationMethod:
+      #         qemuGuestAgent:
+      #           users:
+      #             - evan
+      volumes:
+        - name: disk0
+          persistentVolumeClaim:
+            claimName: ubuntu-26-04
+        - cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              hostname: ubuntu-vm-1
+              user: evan
+              password: password
+              disable_root: true
+              chpasswd: { expire: False }
+              ssh_authorized_keys:
+                - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC8/xEFali08bXAP3uyO5QVJ+dlbbaTShEqcFuZr2SNCmLM5QNwVjsLoZGBVQhs5p9jvGVyVcGoNjp+m5hT15u8TrJQweWtroL5kDKZiiRqZBV6nAAj4HdORKSurgLfromO2DAc4OeGhvu+hYmNU6SzmtWmzjTvxRdD+MI+2IVZSAv0HUwOQLEiXw+SiSHVsl8xKdghSB//QfKpsnuBYizrML08HaBImOZl2oFmQVnDz76yNBYlrrkmZBDV67NNS82n1Ide1T9tYcnd5GXqK+cpN7Spng5UYFRqImIfZZQbd5MX2W+EjCYNzNf/7gynsKseX5LY1HzByYmVLZhZK5b9fK3wwmUNE9frA01O2WY2iBpbOk5jgildyNncGQC4yXE8HbCGApVpGWZTNpgX7Q/LC2GBJSgutTPTMJmtZLC++usYrMEWba2HlxAMBzO0XJd8xIGh6IqXikRNgy/68OneqKKFEvBxI+sarHNyhwgqrdf5pjY8qHUHZFTnQAqPrrc= root@aries
+              package_reboot_if_required: false
+              packages:
+                - git
+                - ansible-core
+                - vim
+                - tmux
+                - bash-completion
+                - qemu-guest-agent
+                - cockpit
+              package_update: true
+              runcmd:
+                - systemctl enable --now cockpit.socket
+          name: cloudinitdisk
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ubuntu-vm-1-external
+spec:
+  ports:
+    - name: ssh
+      port: 22
+    - name: http
+      port: 80
+    - name: https
+      port: 443
+    - name: vnc
+      port: 5900
+    - name: cockpit
+      port: 9090
+    - name: kubelet
+      port: 6443
+  selector:
+    kubevirt.io/domain: ubuntu-vm-1
+  type: LoadBalancer
