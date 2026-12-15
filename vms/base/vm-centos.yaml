@@ -2,27 +2,39 @@
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
-  name: centos-vm-1
+  name: vm-centos
   labels:
     kubevirt.io/os: linux
 spec:
   dataVolumeTemplates:
     - metadata:
-        name: centos-vm-1-osdisk
+        name: vm-centos-osdisk
       spec:
         source:
-        sourceRef:
-          kind: DataSource
-          name: centos-golden
-          namespace: vmsbx
+          registry:
+            url: docker://quay.io/containerdisks/centos-stream:9
+            # url: docker://bas.lab.local:5000/centos-stream:9
         storage:
-          accessModes:
-            - ReadWriteMany
           resources:
             requests:
-              storage: 60Gi
+              storage: 20Gi
+  # dataVolumeTemplates:
+  #   - metadata:
+  #       name: vm-centos-osdisk
+  #     spec:
+  #       source:
+  #       sourceRef:
+  #         kind: DataSource
+  #         name: centos-golden
+  #         namespace: vmsbx
+  #       storage:
+  #         accessModes:
+  #           - ReadWriteMany
+  #         resources:
+  #           requests:
+  #             storage: 60Gi
   instancetype:
-    name: u1.small
+    name: u1.2xmedium
   preference:
     name: centos.stream9
   runStrategy: RerunOnFailure
@@ -30,7 +42,7 @@ spec:
     metadata:
       creationTimestamp:
       labels:
-        kubevirt.io/domain: centos-vm-1
+        kubevirt.io/domain: vm-centos
     spec:
       domain:
         cpu:
@@ -46,15 +58,14 @@ spec:
                 bus: sata
                 readonly: true
               name: cloudinitdisk
+          interfaces:
+            - name: default
+              masquerade: {}
         machine:
           type: q35
         # resources:
         #   requests:
         #     memory: 8G
-        devices:
-          interfaces:
-            - name: default
-              masquerade: {}
       networks:
       - name: default
         pod: {} # Stock pod network
@@ -70,11 +81,11 @@ spec:
       volumes:
         - name: disk0
           persistentVolumeClaim:
-            claimName: centos-vm-1-osdisk
+            claimName: vm-centos-osdisk
         - cloudInitNoCloud:
             userData: |
               #cloud-config
-              hostname: centos-vm-1
+              hostname: vm-centos
               user: evan
               password: password
               disable_root: true
@@ -89,6 +100,8 @@ spec:
                 - tmux
                 - bash-completion
                 - qemu-guest-agent
+                - tree
+                - firewalld
               package_update: true
               runcmd:
                 - systemctl enable --now cockpit.socket
@@ -100,7 +113,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: centos-vm-1-external
+  name: vm-centos-external
 spec:
   ports:
     - name: ssh
@@ -114,5 +127,5 @@ spec:
     - name: cockpit
       port: 9090
   selector:
-    kubevirt.io/domain: centos-vm-1
+    kubevirt.io/domain: vm-centos
   type: LoadBalancer

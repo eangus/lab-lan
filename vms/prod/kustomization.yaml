@@ -1,7 +1,12 @@
 ---
-resources:
-  - vm-bastion-img.yaml
-  # - vm-dbsvr.yaml
+namespace: vm-prd
+namePrefix: prd-
 
-patch:
-  - vm-prod-patch.yaml
+resources:
+  - vm-app1/
+  - vm-app2/
+  - vm-ha1/
+  - vm-ha2/
+  - vm-db1/
+  - vm-db2/
+  - vm-db3/

@@ -6,19 +6,19 @@ metadata:
   labels:
     kubevirt.io/os: linux
 spec:
-  # dataVolumeTemplates:
-  #   - metadata:
-  #       name: centos-9-disk
-  #     spec:
-  #       source:
-  #         registry:
-  #           url: docker://quay.io/containerdisks/centos-stream:9
-  #       storage:
-  #         resources:
-  #           requests:
-  #             storage: 20Gi
+  dataVolumeTemplates:
+    - metadata:
+        name: centos-9-disk
+      spec:
+        source:
+          registry:
+            url: docker://quay.io/containerdisks/centos-stream:9
+        storage:
+          resources:
+            requests:
+              storage: 20Gi
   instancetype:
-    name: u1.large
+    name: u1.small
   preference:
     name: centos.stream9
   runStrategy: RerunOnFailure
@@ -31,8 +31,6 @@ spec:
       domain:
         cpu:
           model: host-passthrough
-        # cpu:
-        #   cores: 4
         devices:
           disks:
             - disk:
@@ -44,9 +42,6 @@ spec:
               name: cloudinitdisk
         machine:
           type: q35
-        # resources:
-        #   requests:
-        #     memory: 8G
         devices:
           interfaces:
             - name: default
@@ -66,7 +61,7 @@ spec:
       volumes:
         - name: disk0
           persistentVolumeClaim:
-            claimName: centos-9-bastion
+            claimName: centos-9-disk
         - cloudInitNoCloud:
             userData: |
               #cloud-config
@@ -85,6 +80,7 @@ spec:
                 - tmux
                 - bash-completion
                 - qemu-guest-agent
+                - tree
               package_update: true
               runcmd:
                 - systemctl enable --now cockpit.socket
