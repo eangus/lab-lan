@@ -21,6 +21,20 @@ spec:
   #             storage: 20Gi
   #         accessModes:
   #           - ReadWriteMany
+  # dataVolumeTemplates:
+  #   - metadata:
+  #       name: fedora-1
+  #     spec:
+  #       pvc:
+  #         accessModes:
+  #         - ReadWriteOnce
+  #         resources:
+  #           requests:
+  #             storage: 15Gi
+  #       source:
+  #         pvc:
+  #           namespace: vm-images
+  #           name: fedora-45
   runStrategy: RerunOnFailure
   template:
     metadata:
@@ -66,7 +80,7 @@ spec:
       volumes:
         - name: disk0
           persistentVolumeClaim:
-            claimName: fedora-45
+            claimName: fedora-1
         - cloudInitNoCloud:
             userData: |
               #cloud-config

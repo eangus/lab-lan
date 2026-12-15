@@ -18,7 +18,7 @@ spec:
             requests:
               storage: 20Gi
   instancetype:
-    name: u1.small
+    name: u1.2xmedium
   preference:
     name: centos.stream9
   runStrategy: RerunOnFailure

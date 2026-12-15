@@ -8,7 +8,7 @@ metadata:
     - wrangler.cattle.io/on-helm-chart-remove
   generation: 1
   name: longhorn-install
-  namespace: default
+  namespace: kube-system
 spec:
   version: v1.13.0
   chart: longhorn

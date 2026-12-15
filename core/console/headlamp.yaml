@@ -1,0 +1,48 @@
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: headlamp
+  namespace: kube-system
+spec:
+  repo: https://kubernetes-sigs.github.io/headlamp/
+  chart: headlamp
+  targetNamespace: kube-system
+  valuesContent: |-
+    config:
+      # Optional: enables hot-reloading when plugins are added or updated
+      watchPlugins: true
+
+    pluginsManager:
+      # Enables the Node.js sidecar container that fetches and installs plugins
+      enabled: true
+      
+      # Optional: override if you pull base images from a private mirror
+      # baseImage: node:lts-alpine
+
+      # Inline YAML configuration listing the plugins to install
+      configContent: |
+        plugins:
+          - name: ai-assistant
+            source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_ai_assistant
+            version: 0.1.0-alpha
+          - name: cert-manager
+            source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_cert-manager
+            version: 0.1.0
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: headlamp
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: headlamp
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`headlamp.apps.lab.lan`)
+      kind: Rule
+      services:
+        - name: headlamp
+          port: 80

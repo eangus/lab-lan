@@ -1,0 +1,22 @@
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: holmes
+  namespace: ai-sbx
+spec:
+  chart: holmes
+  repo: https://robusta-charts.storage.googleapis.com
+  failurePolicy: abort
+  targetNamespace: ai-sbx
+  valuesContent: |-
+    additionalEnvVars:
+      - name: OPENAI_API_BASE
+        value: "http://ollama.ai-sbx.svc.cluster.local:11434"
+      - name: OPENAI_API_KEY
+        value: "ollama"
+    modelList:
+      local-llm:
+        model: openai/llama3.1:8b
+        api_base: "{{ env.OPENAI_API_BASE }}"
+        api_key: "{{ env.OPENAI_API_KEY }}"
