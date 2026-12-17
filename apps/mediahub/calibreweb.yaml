@@ -1,0 +1,105 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: calibreweb-config
+  namespace: mediahub
+  labels:
+    app: calibreweb
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: calibreweb-books
+  namespace: mediahub
+  labels:
+    app: calibreweb
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calibreweb
+  namespace: mediahub
+  labels:
+    app: calibreweb
+spec:
+  selector:
+    matchLabels:
+      app: calibreweb
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: calibreweb
+    spec:
+      containers:
+        - name: calibreweb
+          image: lscr.io/linuxserver/calibre-web:latest
+          ports:
+            - containerPort: 8083
+          env:
+            - name: TZ
+              value: America/Chicago
+          securityContext:
+            capabilities:
+              add:
+                - SYS_NICE
+          volumeMounts:
+            - mountPath: /config
+              name: calibreweb-config
+            - mountPath: /books
+              name: media-books
+      volumes:
+        - name: calibreweb-config
+          persistentVolumeClaim:
+            claimName: calibreweb-config
+        - name: media-books
+          persistentVolumeClaim:
+            claimName: media-books
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calibreweb
+  namespace: mediahub
+  labels:
+    app: calibreweb
+spec:
+  ports:
+    - name: calibreweb-port
+      port: 8083
+  selector:
+    app: calibreweb
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: calibreweb
+  namespace: mediahub
+  labels:
+    app: calibreweb
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`books.apps.lab.lan`)
+      kind: Rule
+      services:
+        - name: calibreweb
+          port: 8083
