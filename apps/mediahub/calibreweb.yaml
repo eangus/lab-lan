@@ -16,7 +16,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: calibreweb-books
+  name: media-books
   namespace: mediahub
   labels:
     app: calibreweb
