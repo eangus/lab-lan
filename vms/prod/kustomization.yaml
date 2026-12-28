@@ -4,9 +4,9 @@ namePrefix: prd-
 
 resources:
   - vm-app1/
-  - vm-app2/
+  # - vm-app2/
   - vm-ha1/
-  - vm-ha2/
+  # - vm-ha2/
   - vm-db1/
-  - vm-db2/
-  - vm-db3/
+  # - vm-db2/
+  # - vm-db3/

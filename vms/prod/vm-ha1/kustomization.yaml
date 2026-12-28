@@ -31,7 +31,7 @@ patches:
     patch: |-
       - op: replace
         path: /metadata/name
-        value: vm-ha1-external
+        value: ha1
       - op: replace
         path: /spec/selector/kubevirt.io~1domain
         value: vm-ha1

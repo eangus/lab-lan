@@ -12,11 +12,13 @@ spec:
   valuesContent: |-
     additionalEnvVars:
       - name: OPENAI_API_BASE
-        value: "http://ollama.ai-sbx.svc.cluster.local:11434"
+        value: "http://ollama-service.ai-sbx.svc:11434/v1"
       - name: OPENAI_API_KEY
         value: "ollama"
     modelList:
       local-llm:
-        model: openai/llama3.1:8b
+        model: llama3.1:8b
         api_base: "{{ env.OPENAI_API_BASE }}"
         api_key: "{{ env.OPENAI_API_KEY }}"
+    config:
+      model: "local-llm"

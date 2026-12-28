@@ -75,7 +75,7 @@ spec:
             - name: DB_TYPE
               value: postgresdb
             - name: DB_POSTGRESDB_HOST
-              value: postgres
+              value: postgres.n8n.svc
             - name: DB_POSTGRESDB_PORT
               value: "5432"
             - name: DB_POSTGRESDB_DATABASE
@@ -85,7 +85,7 @@ spec:
             - name: DB_POSTGRESDB_PASSWORD
               value: n8npass
             - name: GENERIC_TIMEZONE
-              value: Asia/Singapore
+              value: America/Chicago
             - name: N8N_HOST
               value: 0.0.0.0
             - name: N8N_PORT

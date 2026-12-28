@@ -1,0 +1,115 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: readeck-data
+  namespace: mediahub
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName: longhorn # Optional: specify your cluster's StorageClass
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: readeck
+  namespace: mediahub
+  labels:
+    app: readeck
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # Prevents SQLite file locking during pod restarts
+  selector:
+    matchLabels:
+      app: readeck
+  template:
+    metadata:
+      labels:
+        app: readeck
+    spec:
+      containers:
+        - name: readeck
+          image: codeberg.org/readeck/readeck:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: READECK_SERVER_HOST
+              value: "0.0.0.0"
+            - name: READECK_SERVER_PORT
+              value: "8000"
+            - name: READECK_LOG_LEVEL
+              value: "info"
+            # Uncomment and update these if serving behind a reverse proxy / Ingress:
+            # - name: READECK_SERVER_BASE_URL
+            #   value: "https://example.com"
+            # - name: READECK_ALLOWED_HOSTS
+            #   value: "https://example.com"
+            # - name: READECK_TRUSTED_PROXIES
+            #   value: "10.0.0.0/8"
+          volumeMounts:
+            - name: data
+              mountPath: /readeck
+          livenessProbe:
+            exec:
+              command:
+                - /bin/readeck
+                - healthcheck
+                - -config
+                - /readeck/config.toml
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: readeck-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: readeck
+  namespace: mediahub
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+  selector:
+    app: readeck
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: readeck
+  namespace: mediahub
+  labels:
+    app: readeck
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`readeck.apps.lab.lan`)
+      kind: Rule
+      services:
+        - name: readeck
+          port: 8000
