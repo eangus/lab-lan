@@ -223,7 +223,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`books.apps.lab.lan`)
+    - match: Host(`grimmory.apps.lab.lan`)
       kind: Rule
       middlewares:
         - name: grimmory-buffering
