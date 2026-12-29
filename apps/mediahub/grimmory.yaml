@@ -1,0 +1,232 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grimmory
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grimmory-db-secret
+  namespace: grimmory
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: "ChangeMe_MariaDBRoot_2026!"
+  MYSQL_DATABASE: "grimmory"
+  MYSQL_USER: "grimmory"
+  MYSQL_PASSWORD: "ChangeMe_GrimmoryApp_2026!"
+  DATABASE_URL: "jdbc:mariadb://grimmory-mariadb:3306/grimmory?useSSL=false&allowPublicKeyRetrieval=true"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-mariadb-pvc
+  namespace: grimmory
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-data-pvc
+  namespace: grimmory
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-books-pvc
+  namespace: grimmory
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-bookdrop-pvc
+  namespace: grimmory
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grimmory-mariadb
+  namespace: grimmory
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: grimmory-mariadb
+  template:
+    metadata:
+      labels:
+        app: grimmory-mariadb
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:11.4.5
+          ports:
+            - containerPort: 3306
+          envFrom:
+            - secretRef:
+                name: grimmory-db-secret
+          volumeMounts:
+            - name: mariadb-data
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command: ["mariadb-admin", "ping", "-h", "localhost"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+      volumes:
+        - name: mariadb-data
+          persistentVolumeClaim:
+            claimName: grimmory-mariadb-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grimmory-mariadb
+  namespace: grimmory
+spec:
+  selector:
+    app: grimmory-mariadb
+  ports:
+    - port: 3306
+      targetPort: 3306
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grimmory
+  namespace: grimmory
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: grimmory
+  template:
+    metadata:
+      labels:
+        app: grimmory
+    spec:
+      containers:
+        - name: grimmory
+          image: grimmory/grimmory:latest
+          ports:
+            - containerPort: 6060
+          env:
+            - name: USER_ID
+              value: "1000"
+            - name: GROUP_ID
+              value: "1000"
+            - name: TZ
+              value: "America/Chicago"
+            - name: SERVER_PORT
+              value: "6060"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-db-secret
+                  key: DATABASE_URL
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-db-secret
+                  key: MYSQL_USER
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-db-secret
+                  key: MYSQL_PASSWORD
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/healthcheck
+              port: 6060
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/v1/healthcheck
+              port: 6060
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: books
+              mountPath: /books
+            - name: bookdrop
+              mountPath: /bookdrop
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: grimmory-data-pvc
+        - name: books
+          persistentVolumeClaim:
+            claimName: grimmory-books-pvc
+        - name: bookdrop
+          persistentVolumeClaim:
+            claimName: grimmory-bookdrop-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grimmory
+  namespace: grimmory
+spec:
+  selector:
+    app: grimmory
+  ports:
+    - name: http
+      port: 6060
+      targetPort: 6060
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: grimmory-buffering
+  namespace: grimmory
+spec:
+  buffering:
+    maxRequestBodyBytes: 524288000 # 500 MB upload limit
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grimmory-ingressroute
+  namespace: grimmory
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`books.apps.lab.lan`)
+      kind: Rule
+      middlewares:
+        - name: grimmory-buffering
+      services:
+        - name: grimmory
+          port: 6060

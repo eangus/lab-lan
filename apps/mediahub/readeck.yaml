@@ -10,7 +10,7 @@ spec:
   # storageClassName: longhorn # Optional: specify your cluster's StorageClass
   resources:
     requests:
-      storage: 5Gi
+      storage:  5Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
